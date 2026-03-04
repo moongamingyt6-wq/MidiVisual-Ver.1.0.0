@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta http-equiv="content-type" content="text/html; charset=utf-8"/>
+	<title></title>
+	<meta name="generator" content="LibreOffice 25.8.4.2 (Linux)"/>
+	<meta name="created" content="00:00:00"/>
+	<meta name="changed" content="00:00:00"/>
+	<style type="text/css">
+		@page { size: 8.27in 11.69in; margin: 0.79in }
+		p { margin-bottom: 0.1in; line-height: 115%; background: transparent }
+		pre { font-size: 10pt; font-family: "Liberation Mono", monospace; background: transparent }
+	</style>
+</head>
+<body lang="en-US" link="#000080" vlink="#800000" dir="ltr"><pre>&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;UTF-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, user-scalable=no&quot;&gt;
+&lt;title&gt;Black MIDI Visualizer&lt;/title&gt;
+&lt;link href=&quot;https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&amp;family=Orbitron:wght@400;600;700;900&amp;display=swap&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;link href=&quot;https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css&quot; rel=&quot;stylesheet&quot;&gt;
+&lt;style&gt;
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121f;
+  --bg-tertiary: #1a1a2e;
+  --bg-card: #16162a;
+  --text-primary: #e0e0ff;
+  --text-secondary: #8888bb;
+  --text-dim: #555580;
+  --accent-1: #ff2d75;
+  --accent-2: #00f0ff;
+  --accent-3: #a855f7;
+  --accent-4: #22d35a;
+  --border-color: #2a2a4a;
+  --glow-1: rgba(255, 45, 117, 0.4);
+  --glow-2: rgba(0, 240, 255, 0.4);
+  --hex-bg: #0d0d18;
+  --scrollbar-track: #12121f;
+  --scrollbar-thumb: #2a2a4a;
+}
+html.dark {}
+html:not(.dark) {
+  --bg-primary: #f0f0f8;
+  --bg-secondary: #e4e4f0;
+  --bg-tertiary: #d8d8e8;
+  --bg-card: #eaeaf4;
+  --text-primary: #1a1a2e;
+  --text-secondary: #5555aa;
+  --text-dim: #8888bb;
+  --accent-1: #d6185e;
+  --accent-2: #0099aa;
+  --accent-3: #7c3aed;
+  --accent-4: #16a34a;
+  --border-color: #c0c0dd;
+  --glow-1: rgba(214, 24, 94, 0.2);
+  --glow-2: rgba(0, 153, 170, 0.2);
+  --hex-bg: #e0e0ee;
+  --scrollbar-track: #e4e4f0;
+  --scrollbar-thumb: #c0c0dd;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 3px; }
+
+.app-container { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+/* ── HEADER ── */
+.header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px; background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0; z-index: 10; gap: 10px;
+}
+.logo {
+  font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 16px;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-3), var(--accent-2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+}
+.header-controls { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 14px; border: 1px solid var(--border-color); border-radius: 6px;
+  background: var(--bg-tertiary); color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  cursor: pointer; transition: all 0.2s; white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent-2); box-shadow: 0 0 10px var(--glow-2); }
+.btn-accent { background: linear-gradient(135deg, var(--accent-1), var(--accent-3)); border-color: transparent; color: #fff; }
+.btn-accent:hover { box-shadow: 0 0 15px var(--glow-1); transform: translateY(-1px); }
+.btn i { font-size: 11px; }
+#fileInput { display: none; }
+
+/* ── STATS BAR ── */
+.stats-bar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 6px 16px; background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border-color);
+  font-size: 11px; color: var(--text-secondary);
+  flex-shrink: 0; overflow-x: auto; flex-wrap: nowrap;
+}
+.stat-item { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.stat-value { color: var(--accent-2); font-weight: 600; }
+.stat-label { color: var(--text-dim); }
+
+/* ── MAIN AREA ── */
+.main-area { display: flex; flex: 1; overflow: hidden; min-height: 0; }
+
+/* ── VISUALIZER ── */
+.visualizer-panel { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+.canvas-wrapper { flex: 1; position: relative; overflow: hidden; background: var(--bg-primary); }
+#visualizerCanvas { display: block; width: 100%; height: 100%; }
+
+.canvas-overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none; z-index: 5;
+}
+.drop-zone {
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  padding: 40px; border: 2px dashed var(--border-color); border-radius: 16px;
+  color: var(--text-dim); pointer-events: all; cursor: pointer;
+  transition: all 0.3s; text-align: center; max-width: 90%;
+}
+.drop-zone:hover, .drop-zone.dragover { border-color: var(--accent-2); color: var(--text-secondary); box-shadow: 0 0 30px var(--glow-2); }
+.drop-zone i { font-size: 48px; color: var(--accent-3); opacity: 0.6; }
+.drop-zone h3 { font-family: 'Orbitron', sans-serif; font-size: 18px; font-weight: 600; }
+.drop-zone p { font-size: 12px; max-width: 300px; line-height: 1.6; }
+.hidden { display: none !important; }
+
+/* ── PLAYBACK CONTROLS ── */
+.playback-bar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 16px; background: var(--bg-secondary);
+  border-top: 1px solid var(--border-color); flex-shrink: 0;
+}
+.playback-btn {
+  width: 34px; height: 34px; border: 1px solid var(--border-color);
+  border-radius: 50%; background: var(--bg-tertiary); color: var(--text-primary);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s; font-size: 13px; flex-shrink: 0;
+}
+.playback-btn:hover { border-color: var(--accent-1); box-shadow: 0 0 10px var(--glow-1); }
+.playback-btn.play-main {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--accent-1), var(--accent-3));
+  border: none; font-size: 15px;
+}
+.playback-btn.play-main:hover { transform: scale(1.08); box-shadow: 0 0 20px var(--glow-1); }
+.timeline-container { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.timeline-track {
+  width: 100%; height: 6px; background: var(--bg-tertiary);
+  border-radius: 3px; cursor: pointer; position: relative; overflow: hidden;
+}
+.timeline-fill {
+  height: 100%; background: linear-gradient(90deg, var(--accent-1), var(--accent-3));
+  border-radius: 3px; width: 0%; transition: width 0.05s linear;
+}
+.timeline-labels { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-dim); }
+.ctrl-group {
+  display: flex; align-items: center; gap: 4px; font-size: 11px;
+  color: var(--text-secondary); flex-shrink: 0;
+}
+.ctrl-group select, .ctrl-group input[type=&quot;range&quot;] {
+  background: var(--bg-tertiary); border: 1px solid var(--border-color);
+  color: var(--text-primary); border-radius: 4px; padding: 2px 4px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; cursor: pointer;
+}
+.ctrl-group input[type=&quot;range&quot;] {
+  -webkit-appearance: none; appearance: none;
+  width: 80px; height: 6px; border: none; padding: 0; outline: none;
+}
+.ctrl-group input[type=&quot;range&quot;]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent-2); cursor: pointer; border: 2px solid var(--bg-secondary);
+}
+.ctrl-group input[type=&quot;range&quot;]::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent-2); cursor: pointer; border: 2px solid var(--bg-secondary);
+}
+.ctrl-val {
+  min-width: 28px; text-align: center; color: var(--accent-2);
+  font-weight: 600; font-size: 10px;
+}
+.divider-v {
+  width: 1px; height: 24px; background: var(--border-color);
+  margin: 0 4px; flex-shrink: 0;
+}
+
+/* ── HEX PANEL ── */
+.hex-panel {
+  width: 320px; background: var(--bg-secondary);
+  border-left: 1px solid var(--border-color);
+  display: flex; flex-direction: column; flex-shrink: 0; transition: width 0.3s;
+}
+.hex-panel.collapsed { width: 0; overflow: hidden; }
+.hex-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 12px; background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border-color); font-size: 12px; font-weight: 600;
+}
+.hex-tabs { display: flex; gap: 2px; }
+.hex-tab {
+  padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 10px;
+  color: var(--text-dim); transition: all 0.2s; border: none; background: none;
+  font-family: 'JetBrains Mono', monospace;
+}
+.hex-tab.active { background: var(--bg-primary); color: var(--accent-2); }
+.hex-content {
+  flex: 1; overflow-y: auto; padding: 8px; font-size: 11px;
+  line-height: 1.7; background: var(--hex-bg);
+}
+.hex-line { display: flex; gap: 4px; white-space: nowrap; }
+.hex-offset { color: var(--accent-3); min-width: 62px; user-select: none; }
+.hex-bytes { color: var(--text-secondary); flex: 1; letter-spacing: 1px; }
+.hex-byte-header { color: var(--accent-1); font-weight: 700; }
+.hex-byte-track { color: var(--accent-2); }
+.hex-byte-note { color: var(--accent-4); }
+.hex-byte-meta { color: var(--accent-3); }
+.hex-ascii {
+  color: var(--text-dim); min-width: 80px;
+  border-left: 1px solid var(--border-color); padding-left: 6px;
+}
+.midi-info { padding: 12px; font-size: 11px; line-height: 1.8; }
+.midi-info-row {
+  display: flex; justify-content: space-between;
+  padding: 3px 0; border-bottom: 1px solid var(--border-color);
+}
+.midi-info-label { color: var(--text-dim); }
+.midi-info-value { color: var(--accent-2); font-weight: 500; }
+
+/* ── OVERLAY HUD ── */
+.hud-overlay {
+  position: absolute; top: 10px; right: 10px; z-index: 6;
+  pointer-events: none; text-align: right;
+  font-family: 'Orbitron', sans-serif;
+}
+.hud-line { margin-bottom: 2px; }
+.hud-fps { font-size: 11px; font-weight: 700; }
+.hud-fps.good { color: var(--accent-4); }
+.hud-fps.ok { color: #ffcc00; }
+.hud-fps.bad { color: var(--accent-1); }
+.hud-notes { font-size: 13px; font-weight: 700; color: var(--accent-2); text-shadow: 0 0 8px var(--glow-2); }
+.hud-active { font-size: 11px; color: var(--accent-1); text-shadow: 0 0 6px var(--glow-1); }
+.hud-quality { font-size: 9px; color: var(--text-dim); margin-top: 2px; }
+
+/* ── PIANO ── */
+.piano-container { height: 50px; flex-shrink: 0; position: relative; border-top: 1px solid var(--border-color); }
+#pianoCanvas { width: 100%; height: 100%; display: block; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .hex-panel { display: none; }
+  .header { padding: 6px 10px; }
+  .logo { font-size: 13px; }
+  .btn { padding: 5px 10px; font-size: 11px; }
+  .btn .btn-text { display: none; }
+  .stats-bar { gap: 10px; padding: 5px 10px; font-size: 10px; }
+  .playback-bar { padding: 6px 10px; gap: 6px; flex-wrap: wrap; }
+  .piano-container { height: 40px; }
+  .ctrl-group input[type=&quot;range&quot;] { width: 55px; }
+}
+@media (max-width: 480px) {
+  .logo { font-size: 11px; letter-spacing: 1px; }
+  .stat-item:nth-child(n+4) { display: none; }
+  .ctrl-group .ctrl-label { display: none; }
+}
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.header { animation: fadeIn 0.4s ease; }
+.stats-bar { animation: fadeIn 0.5s ease 0.1s both; }
+.playback-bar { animation: fadeIn 0.5s ease 0.2s both; }
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;app-container&quot;&gt;
+  &lt;!-- HEADER --&gt;
+  &lt;div class=&quot;header&quot;&gt;
+    &lt;div class=&quot;logo&quot;&gt;BLACK MIDI VIZ&lt;/div&gt;
+    &lt;div class=&quot;header-controls&quot;&gt;
+      &lt;input type=&quot;file&quot; id=&quot;fileInput&quot; accept=&quot;.mid,.midi&quot;&gt;
+      &lt;button class=&quot;btn btn-accent&quot; id=&quot;loadBtn&quot;&gt;&lt;i class=&quot;fas fa-folder-open&quot;&gt;&lt;/i&gt;&lt;span class=&quot;btn-text&quot;&gt;Load MIDI&lt;/span&gt;&lt;/button&gt;
+      &lt;button class=&quot;btn&quot; id=&quot;hexToggleBtn&quot; title=&quot;Toggle Hex Panel&quot;&gt;&lt;i class=&quot;fas fa-code&quot;&gt;&lt;/i&gt;&lt;span class=&quot;btn-text&quot;&gt;Hex&lt;/span&gt;&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- STATS --&gt;
+  &lt;div class=&quot;stats-bar&quot;&gt;
+    &lt;div class=&quot;stat-item&quot;&gt;&lt;span class=&quot;stat-label&quot;&gt;Notes:&lt;/span&gt; &lt;span class=&quot;stat-value&quot; id=&quot;statNotes&quot;&gt;0&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;stat-item&quot;&gt;&lt;span class=&quot;stat-label&quot;&gt;Tracks:&lt;/span&gt; &lt;span class=&quot;stat-value&quot; id=&quot;statTracks&quot;&gt;0&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;stat-item&quot;&gt;&lt;span class=&quot;stat-label&quot;&gt;BPM:&lt;/span&gt; &lt;span class=&quot;stat-value&quot; id=&quot;statBPM&quot;&gt;120&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;stat-item&quot;&gt;&lt;span class=&quot;stat-label&quot;&gt;Duration:&lt;/span&gt; &lt;span class=&quot;stat-value&quot; id=&quot;statDuration&quot;&gt;0:00&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;stat-item&quot;&gt;&lt;span class=&quot;stat-label&quot;&gt;Format:&lt;/span&gt; &lt;span class=&quot;stat-value&quot; id=&quot;statFormat&quot;&gt;-&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;stat-item&quot;&gt;&lt;span class=&quot;stat-label&quot;&gt;PPQ:&lt;/span&gt; &lt;span class=&quot;stat-value&quot; id=&quot;statPPQ&quot;&gt;-&lt;/span&gt;&lt;/div&gt;
+    &lt;div class=&quot;stat-item&quot;&gt;&lt;span class=&quot;stat-label&quot;&gt;Size:&lt;/span&gt; &lt;span class=&quot;stat-value&quot; id=&quot;statSize&quot;&gt;-&lt;/span&gt;&lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- MAIN --&gt;
+  &lt;div class=&quot;main-area&quot;&gt;
+    &lt;div class=&quot;visualizer-panel&quot;&gt;
+      &lt;div class=&quot;canvas-wrapper&quot;&gt;
+        &lt;canvas id=&quot;visualizerCanvas&quot;&gt;&lt;/canvas&gt;
+        &lt;div class=&quot;canvas-overlay&quot; id=&quot;dropOverlay&quot;&gt;
+          &lt;div class=&quot;drop-zone&quot; id=&quot;dropZone&quot;&gt;
+            &lt;i class=&quot;fas fa-music&quot;&gt;&lt;/i&gt;
+            &lt;h3&gt;DROP MIDI FILE&lt;/h3&gt;
+            &lt;p&gt;or click &quot;Load MIDI&quot; to browse. Supports .mid/.midi files. Hex data is extracted and parsed for visualization.&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;hud-overlay hidden&quot; id=&quot;hud&quot;&gt;
+          &lt;div class=&quot;hud-line&quot;&gt;&lt;span class=&quot;hud-fps good&quot; id=&quot;hudFps&quot;&gt;60 FPS&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;hud-line&quot;&gt;&lt;span class=&quot;hud-notes&quot; id=&quot;hudNotes&quot;&gt;0 visible&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;hud-line&quot;&gt;&lt;span class=&quot;hud-active&quot; id=&quot;hudActive&quot;&gt;0 active&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;hud-line&quot;&gt;&lt;span class=&quot;hud-quality&quot; id=&quot;hudQuality&quot;&gt;ULTRA&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;piano-container&quot;&gt;&lt;canvas id=&quot;pianoCanvas&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- HEX PANEL --&gt;
+    &lt;div class=&quot;hex-panel&quot; id=&quot;hexPanel&quot;&gt;
+      &lt;div class=&quot;hex-header&quot;&gt;
+        &lt;span&gt;&lt;i class=&quot;fas fa-microchip&quot;&gt;&lt;/i&gt; HEX DATA&lt;/span&gt;
+        &lt;div class=&quot;hex-tabs&quot;&gt;
+          &lt;button class=&quot;hex-tab active&quot; data-tab=&quot;hex&quot;&gt;Hex&lt;/button&gt;
+          &lt;button class=&quot;hex-tab&quot; data-tab=&quot;info&quot;&gt;Info&lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;hex-content&quot; id=&quot;hexContent&quot;&gt;
+        &lt;div style=&quot;color: var(--text-dim); text-align: center; padding: 40px 10px;&quot;&gt;Load a MIDI file to see hex data&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+
+  &lt;!-- PLAYBACK --&gt;
+  &lt;div class=&quot;playback-bar&quot;&gt;
+    &lt;button class=&quot;playback-btn&quot; id=&quot;rewindBtn&quot; title=&quot;Rewind&quot;&gt;&lt;i class=&quot;fas fa-backward-fast&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+    &lt;button class=&quot;playback-btn play-main&quot; id=&quot;playBtn&quot; title=&quot;Play / Pause&quot;&gt;&lt;i class=&quot;fas fa-play&quot; id=&quot;playIcon&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+    &lt;button class=&quot;playback-btn&quot; id=&quot;stopBtn&quot; title=&quot;Stop&quot;&gt;&lt;i class=&quot;fas fa-stop&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+    &lt;div class=&quot;timeline-container&quot;&gt;
+      &lt;div class=&quot;timeline-track&quot; id=&quot;timeline&quot;&gt;&lt;div class=&quot;timeline-fill&quot; id=&quot;timelineFill&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;timeline-labels&quot;&gt;&lt;span id=&quot;timeElapsed&quot;&gt;0:00&lt;/span&gt;&lt;span id=&quot;timeTotal&quot;&gt;0:00&lt;/span&gt;&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;divider-v&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;ctrl-group&quot; title=&quot;Quarter Note Length — controls how much music is visible. Shorter = fewer notes rendered = less lag.&quot;&gt;
+      &lt;i class=&quot;fas fa-ruler-vertical&quot; style=&quot;font-size:10px&quot;&gt;&lt;/i&gt;
+      &lt;span class=&quot;ctrl-label&quot;&gt;QN&amp;nbsp;Len&lt;/span&gt;
+      &lt;input type=&quot;range&quot; id=&quot;qnSlider&quot; min=&quot;1&quot; max=&quot;40&quot; value=&quot;12&quot; step=&quot;1&quot;&gt;
+      &lt;span class=&quot;ctrl-val&quot; id=&quot;qnVal&quot;&gt;3.0s&lt;/span&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;divider-v&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;ctrl-group&quot;&gt;
+      &lt;span class=&quot;ctrl-label&quot;&gt;Speed&lt;/span&gt;
+      &lt;select id=&quot;speedSelect&quot;&gt;
+        &lt;option value=&quot;0.25&quot;&gt;0.25x&lt;/option&gt;
+        &lt;option value=&quot;0.5&quot;&gt;0.5x&lt;/option&gt;
+        &lt;option value=&quot;0.75&quot;&gt;0.75x&lt;/option&gt;
+        &lt;option value=&quot;1&quot; selected&gt;1x&lt;/option&gt;
+        &lt;option value=&quot;1.5&quot;&gt;1.5x&lt;/option&gt;
+        &lt;option value=&quot;2&quot;&gt;2x&lt;/option&gt;
+        &lt;option value=&quot;4&quot;&gt;4x&lt;/option&gt;
+      &lt;/select&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;script&gt;
+/* ── Dark Mode ── */
+if (window.matchMedia &amp;&amp; window.matchMedia('(prefers-color-scheme: dark)').matches) {
+  document.documentElement.classList.add('dark');
+}
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e =&gt; {
+  document.documentElement.classList[e.matches ? 'add' : 'remove']('dark');
+  if (viz) { viz.bgDirty = true; viz.pianoDirty = true; }
+});
+
+/* ══════════════════════════════════════════
+   ██  HEX-BASED MIDI PARSER
+   ══════════════════════════════════════════ */
+class HexMidiParser {
+  constructor(ab) {
+    this.buffer = new Uint8Array(ab);
+    this.hex = null;       // built lazily for hex panel
+    this.pos = 0;
+    this.format = 0;
+    this.trackCount = 0;
+    this.timeDivision = 480;
+    this.notes = [];
+    this.tempoMap = [];
+    this.totalTicks = 0;
+    this.durationMs = 0;
+  }
+  buildHex() {
+    if (this.hex) return this.hex;
+    const h = new Array(this.buffer.length);
+    for (let i = 0; i &lt; this.buffer.length; i++) h[i] = this.buffer[i].toString(16).padStart(2, '0');
+    this.hex = h;
+    return h;
+  }
+  readByte() { return this.pos &lt; this.buffer.length ? this.buffer[this.pos++] : 0; }
+  readBytes(n) { const b = []; for (let i = 0; i &lt; n; i++) b.push(this.readByte()); return b; }
+  readUint16() { const a = this.readByte(); return (a &lt;&lt; 8) | this.readByte(); }
+  readUint32() { const a = this.readByte(), b = this.readByte(), c = this.readByte(), d = this.readByte(); return ((a &lt;&lt; 24) | (b &lt;&lt; 16) | (c &lt;&lt; 8) | d) &gt;&gt;&gt; 0; }
+  readVarLen() { let v = 0, b; do { b = this.readByte(); v = (v &lt;&lt; 7) | (b &amp; 0x7F); } while (b &amp; 0x80); return v; }
+  readString(n) { return this.readBytes(n).map(b =&gt; String.fromCharCode(b)).join(''); }
+
+  parse() {
+    const hdr = this.readString(4);
+    if (hdr !== 'MThd') throw new Error('Invalid MIDI: Header &quot;MThd&quot; not found. Got: ' + hdr);
+    const hdrLen = this.readUint32();
+    this.format = this.readUint16();
+    this.trackCount = this.readUint16();
+    this.timeDivision = this.readUint16();
+    if (hdrLen &gt; 6) this.readBytes(hdrLen - 6);
+
+    for (let t = 0; t &lt; this.trackCount; t++) {
+      if (this.pos &gt;= this.buffer.length) break;
+      let chunk = this.readString(4);
+      if (chunk !== 'MTrk') {
+        this.pos -= 4;
+        let found = false;
+        while (this.pos &lt; this.buffer.length - 4) {
+          if (this.buffer[this.pos]===0x4D &amp;&amp; this.buffer[this.pos+1]===0x54 &amp;&amp;
+              this.buffer[this.pos+2]===0x72 &amp;&amp; this.buffer[this.pos+3]===0x6B) {
+            this.readString(4); found = true; break;
+          }
+          this.pos++;
+        }
+        if (!found) break;
+      }
+      const tLen = this.readUint32();
+      const tEnd = this.pos + tLen;
+      this.parseTrack(t, tEnd);
+      this.pos = Math.max(this.pos, tEnd);
+    }
+    this.processNotes();
+    return this;
+  }
+
+  parseTrack(ti, tEnd) {
+    let tick = 0, rs = 0;
+    const pending = {};
+    while (this.pos &lt; tEnd &amp;&amp; this.pos &lt; this.buffer.length) {
+      tick += this.readVarLen();
+      if (this.pos &gt;= tEnd) break;
+      let s = this.readByte(), d1, d2;
+      if (s &lt; 0x80) { d1 = s; s = rs; } else { if (s &lt; 0xF0) rs = s; d1 = this.readByte(); }
+      const ev = s &amp; 0xF0, ch = s &amp; 0x0F;
+      switch (ev) {
+        case 0x90:
+          d2 = this.readByte();
+          if (d2 &gt; 0) {
+            const k = (ti &lt;&lt; 12) | (ch &lt;&lt; 7) | d1;
+            if (!pending[k]) pending[k] = [];
+            pending[k].push(tick);
+          } else {
+            const k = (ti &lt;&lt; 12) | (ch &lt;&lt; 7) | d1;
+            if (pending[k] &amp;&amp; pending[k].length) {
+              const st = pending[k].shift();
+              this.notes.push(d1 | (ch &lt;&lt; 7) | (ti &lt;&lt; 12), st, tick, d2);
+              if (!pending[k].length) delete pending[k];
+            }
+          }
+          break;
+        case 0x80:
+          d2 = this.readByte();
+          { const k = (ti &lt;&lt; 12) | (ch &lt;&lt; 7) | d1;
+            if (pending[k] &amp;&amp; pending[k].length) {
+              const st = pending[k].shift();
+              this.notes.push(d1 | (ch &lt;&lt; 7) | (ti &lt;&lt; 12), st, tick, d2);
+              if (!pending[k].length) delete pending[k];
+            }
+          }
+          break;
+        case 0xA0: case 0xB0: this.readByte(); break;
+        case 0xC0: case 0xD0: break;
+        case 0xE0: this.readByte(); break;
+        default:
+          if (s === 0xFF) {
+            const mt = d1, ml = this.readVarLen();
+            if (mt === 0x51 &amp;&amp; ml === 3) {
+              const b = this.readBytes(3);
+              const mpb = (b[0] &lt;&lt; 16) | (b[1] &lt;&lt; 8) | b[2];
+              this.tempoMap.push({ tick, microsPerBeat: mpb, bpm: Math.round(60000000 / mpb) });
+            } else {
+              if (mt === 0x2F) {
+                this.readBytes(ml);
+                for (const k in pending) { for (const st of pending[k]) this.notes.push(parseInt(k) &amp; 0x7F | (parseInt(k) &amp; 0xF80) , st, tick, 0); }
+                if (tick &gt; this.totalTicks) this.totalTicks = tick;
+                return;
+              }
+              this.readBytes(ml);
+            }
+          } else if (s === 0xF0 || s === 0xF7) {
+            this.readBytes(this.readVarLen());
+          }
+          break;
+      }
+    }
+    for (const k in pending) { for (const st of pending[k]) this.notes.push(parseInt(k) &amp; 0x7F | (parseInt(k) &amp; 0xF80), st, tick, 0); }
+    if (tick &gt; this.totalTicks) this.totalTicks = tick;
+  }
+
+  processNotes() {
+    if (!this.tempoMap.length) this.tempoMap.push({ tick: 0, microsPerBeat: 500000, bpm: 120 });
+    this.tempoMap.sort((a, b) =&gt; a.tick - b.tick);
+    this.durationMs = this.tickToMs(this.totalTicks);
+
+    /* Convert flat array → struct-of-arrays (SOA) for cache-friendly rendering.
+       Raw: [packed, startTick, endTick, velocity, ...] in groups of 4 */
+    const raw = this.notes;
+    const count = raw.length / 4;
+    const noteNum  = new Uint8Array(count);
+    const channel  = new Uint8Array(count);
+    const startMs  = new Float64Array(count);
+    const endMs    = new Float64Array(count);
+
+    for (let i = 0; i &lt; count; i++) {
+      const base = i * 4;
+      const packed = raw[base];
+      noteNum[i] = packed &amp; 0x7F;
+      channel[i] = (packed &gt;&gt; 7) &amp; 0x0F;
+      startMs[i] = this.tickToMs(raw[base + 1]);
+      endMs[i]   = this.tickToMs(raw[base + 2]);
+    }
+
+    // Sort by startMs (insertion indices for binary search)
+    const idx = new Uint32Array(count);
+    for (let i = 0; i &lt; count; i++) idx[i] = i;
+    idx.sort((a, b) =&gt; startMs[a] - startMs[b] || endMs[a] - endMs[b]);
+
+    // Re-order arrays by sorted index
+    const sNote = new Uint8Array(count);
+    const sCh   = new Uint8Array(count);
+    const sSMs  = new Float64Array(count);
+    const sEMs  = new Float64Array(count);
+    for (let i = 0; i &lt; count; i++) {
+      const j = idx[i];
+      sNote[i] = noteNum[j];
+      sCh[i]   = channel[j];
+      sSMs[i]  = startMs[j];
+      sEMs[i]  = endMs[j];
+    }
+
+    this.soa = { note: sNote, ch: sCh, startMs: sSMs, endMs: sEMs, count };
+    this.notes = raw; // keep raw for info panel
+  }
+
+  tickToMs(tick) {
+    let ms = 0, last = 0, mpb = this.tempoMap[0].microsPerBeat;
+    for (let i = 0; i &lt; this.tempoMap.length; i++) {
+      const t = this.tempoMap[i];
+      if (t.tick &gt; tick) break;
+      ms += ((t.tick - last) / this.timeDivision) * (mpb / 1000);
+      last = t.tick; mpb = t.microsPerBeat;
+    }
+    return ms + ((tick - last) / this.timeDivision) * (mpb / 1000);
+  }
+  getBPM() { return this.tempoMap.length ? this.tempoMap[0].bpm : 120; }
+}
+
+
+/* ══════════════════════════════════════════
+   ██  VISUALIZER ENGINE — LAG-FREE
+   ══════════════════════════════════════════ */
+class BlackMidiVisualizer {
+  constructor() {
+    this.canvas = document.getElementById('visualizerCanvas');
+    this.ctx = this.canvas.getContext('2d', { alpha: false });
+    this.pianoCanvas = document.getElementById('pianoCanvas');
+    this.pianoCtx = this.pianoCanvas.getContext('2d', { alpha: false });
+
+    this.parser = null;
+    this.soa = null;       // struct-of-arrays note data
+    this.isPlaying = false;
+    this.currentTimeMs = 0;
+    this.lastFrameTime = 0;
+    this.speed = 1;
+    this.animFrame = null;
+
+    this.noteRange = { min: 21, max: 108 };
+    this.visibleDurationMs = 3000;    // quarter-note window
+    this.pressedKeys = new Uint8Array(128);  // bitmap for piano
+    this.prevPressedHash = '';
+
+    // FPS tracking
+    this.fpsFrames = 0;
+    this.fpsTime = 0;
+    this.fpsDisplay = 60;
+
+    // Adaptive quality thresholds
+    this.QUALITY_ULTRA  = 5000;
+    this.QUALITY_HIGH   = 20000;
+    this.QUALITY_MED    = 60000;
+    this.qualityLabel = 'ULTRA';
+
+    // Offscreen background canvas
+    this.bgCanvas = null;
+    this.bgDirty = true;
+    this.pianoDirty = true;
+
+    // Pre-built color LUT (strings for fillStyle)
+    this.chColorFull = [];
+    this.chColor75   = [];
+    this.chRGB       = [];
+    const palette = [
+      [255,45,117],[0,240,255],[168,85,247],[34,211,90],
+      [255,165,0],[255,255,50],[100,200,255],[255,100,150],
+      [150,255,150],[255,80,80],[200,100,255],[100,255,200],
+      [255,200,100],[150,150,255],[255,150,200],[200,255,100]
+    ];
+    for (let i = 0; i &lt; 16; i++) {
+      const c = palette[i];
+      this.chRGB[i] = c;
+      this.chColorFull[i] = `rgb(${c[0]},${c[1]},${c[2]})`;
+      this.chColor75[i]   = `rgba(${c[0]},${c[1]},${c[2]},0.75)`;
+    }
+
+    this.hexTab = 'hex';
+    this.setupEvents();
+    this.resize();
+    window.addEventListener('resize', () =&gt; this.resize());
+  }
+
+  /* ── events ── */
+  setupEvents() {
+    const fi = document.getElementById('fileInput');
+    document.getElementById('loadBtn').addEventListener('click', () =&gt; fi.click());
+    fi.addEventListener('change', e =&gt; { if (e.target.files[0]) this.loadFile(e.target.files[0]); });
+
+    document.getElementById('playBtn').addEventListener('click', () =&gt; this.togglePlay());
+    document.getElementById('stopBtn').addEventListener('click', () =&gt; this.stop());
+    document.getElementById('rewindBtn').addEventListener('click', () =&gt; this.rewind());
+
+    document.getElementById('timeline').addEventListener('click', e =&gt; {
+      if (!this.parser) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      this.seekTo((e.clientX - r.left) / r.width);
+    });
+
+    document.getElementById('speedSelect').addEventListener('change', e =&gt; { this.speed = parseFloat(e.target.value); });
+
+    /* Quarter-note length slider */
+    const qn = document.getElementById('qnSlider');
+    const qnVal = document.getElementById('qnVal');
+    qn.addEventListener('input', () =&gt; {
+      const v = parseInt(qn.value, 10);
+      const ms = v * 250;           // 250ms steps → range 0.25s – 10s
+      this.visibleDurationMs = ms;
+      qnVal.textContent = (ms / 1000).toFixed(1) + 's';
+      if (!this.isPlaying &amp;&amp; this.soa) { this.renderFrame(); this.drawPiano(); }
+    });
+    // init
+    this.visibleDurationMs = parseInt(qn.value, 10) * 250;
+    qnVal.textContent = (this.visibleDurationMs / 1000).toFixed(1) + 's';
+
+    document.getElementById('hexToggleBtn').addEventListener('click', () =&gt; {
+      document.getElementById('hexPanel').classList.toggle('collapsed');
+      // force resize so canvas reclaims space
+      requestAnimationFrame(() =&gt; this.resize());
+    });
+
+    document.querySelectorAll('.hex-tab').forEach(tab =&gt; {
+      tab.addEventListener('click', () =&gt; {
+        document.querySelectorAll('.hex-tab').forEach(t =&gt; t.classList.remove('active'));
+        tab.classList.add('active');
+        this.hexTab = tab.dataset.tab;
+        this.renderHexPanel();
+      });
+    });
+
+    // drag &amp; drop
+    const w = document.querySelector('.canvas-wrapper');
+    const dz = document.getElementById('dropZone');
+    w.addEventListener('dragover', e =&gt; { e.preventDefault(); dz.classList.add('dragover'); });
+    w.addEventListener('dragleave', () =&gt; dz.classList.remove('dragover'));
+    w.addEventListener('drop', e =&gt; { e.preventDefault(); dz.classList.remove('dragover'); if (e.dataTransfer.files[0]) this.loadFile(e.dataTransfer.files[0]); });
+    dz.addEventListener('click', () =&gt; fi.click());
+
+    document.addEventListener('keydown', e =&gt; {
+      if (e.code === 'Space') { e.preventDefault(); this.togglePlay(); }
+      if (e.code === 'KeyR') this.rewind();
+    });
+  }
+
+  /* ── resize ── */
+  resize() {
+    const wr = this.canvas.parentElement;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2); // cap DPR for perf
+    this.canvas.width = wr.clientWidth * dpr;
+    this.canvas.height = wr.clientHeight * dpr;
+    this.canvas.style.width = wr.clientWidth + 'px';
+    this.canvas.style.height = wr.clientHeight + 'px';
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.W = wr.clientWidth;
+    this.H = wr.clientHeight;
+
+    const pw = this.pianoCanvas.parentElement;
+    this.pianoCanvas.width = pw.clientWidth * dpr;
+    this.pianoCanvas.height = pw.clientHeight * dpr;
+    this.pianoCanvas.style.width = pw.clientWidth + 'px';
+    this.pianoCanvas.style.height = pw.clientHeight + 'px';
+    this.pianoCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.PW = pw.clientWidth;
+    this.PH = pw.clientHeight;
+
+    this.bgDirty = true;
+    this.pianoDirty = true;
+    this.drawPiano();
+    if (this.soa &amp;&amp; !this.isPlaying) this.renderFrame();
+  }
+
+  /* ── background grid (cached offscreen) ── */
+  buildBg() {
+    const w = this.W, h = this.H;
+    if (!this.bgCanvas) {
+      this.bgCanvas = document.createElement('canvas');
+      this.bgCtx = this.bgCanvas.getContext('2d', { alpha: false });
+    }
+    this.bgCanvas.width = w;
+    this.bgCanvas.height = h;
+    const ctx = this.bgCtx;
+    const dark = document.documentElement.classList.contains('dark');
+    ctx.fillStyle = dark ? '#0a0a0f' : '#f0f0f8';
+    ctx.fillRect(0, 0, w, h);
+
+    const total = this.noteRange.max - this.noteRange.min + 1;
+    const kw = w / total;
+    const bkp = [1, 3, 6, 8, 10];
+
+    ctx.globalAlpha = 0.08;
+    ctx.fillStyle = dark ? '#ffffff' : '#000000';
+    for (let n = this.noteRange.min; n &lt;= this.noteRange.max; n++) {
+      if (bkp.includes(n % 12)) ctx.fillRect((n - this.noteRange.min) * kw, 0, kw, h);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+    ctx.lineWidth = 1;
+    for (let n = this.noteRange.min; n &lt;= this.noteRange.max; n++) {
+      if (n % 12 === 0) {
+        const x = (n - this.noteRange.min) * kw;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+    }
+    this.bgDirty = false;
+  }
+
+  /* ── load file ── */
+  async loadFile(file) {
+    try {
+      const ab = await file.arrayBuffer();
+      this.parser = new HexMidiParser(ab);
+      this.parser.parse();
+      this.soa = this.parser.soa;
+      this.currentTimeMs = 0;
+
+      if (this.soa.count &gt; 0) {
+        let mn = 127, mx = 0;
+        for (let i = 0; i &lt; this.soa.count; i++) {
+          const n = this.soa.note[i];
+          if (n &lt; mn) mn = n;
+          if (n &gt; mx) mx = n;
+        }
+        this.noteRange.min = Math.max(0, mn - 2);
+        this.noteRange.max = Math.min(127, mx + 2);
+      }
+
+      this.bgDirty = true;
+      this.pianoDirty = true;
+      this.updateStats(file);
+      this.renderHexPanel();
+      this.renderFrame();
+      this.drawPiano();
+
+      document.getElementById('dropOverlay').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+    } catch (err) {
+      console.log('MIDI Parse Error: ' + err.message);
+      document.getElementById('hexContent').innerHTML =
+        '&lt;div style=&quot;color:var(--accent-1);padding:20px;text-align:center;&quot;&gt;' + err.message + '&lt;/div&gt;';
+    }
+  }
+
+  updateStats(file) {
+    const p = this.parser;
+    document.getElementById('statNotes').textContent = p.soa.count.toLocaleString();
+    document.getElementById('statTracks').textContent = p.trackCount;
+    document.getElementById('statBPM').textContent = p.getBPM();
+    document.getElementById('statFormat').textContent = p.format;
+    document.getElementById('statPPQ').textContent = p.timeDivision;
+    const dur = p.durationMs / 1000;
+    const m = Math.floor(dur / 60), s = Math.floor(dur % 60);
+    const ts = m + ':' + String(s).padStart(2, '0');
+    document.getElementById('statDuration').textContent = ts;
+    document.getElementById('timeTotal').textContent = ts;
+    const sz = file.size;
+    document.getElementById('statSize').textContent =
+      sz &lt; 1024 ? sz + ' B' : sz &lt; 1048576 ? (sz / 1024).toFixed(1) + ' KB' : (sz / 1048576).toFixed(1) + ' MB';
+  }
+
+  /* ── hex panel ── */
+  renderHexPanel() {
+    const el = document.getElementById('hexContent');
+    if (!this.parser) return;
+    if (this.hexTab === 'info') { this.renderInfoTab(el); return; }
+
+    const hex = this.parser.buildHex();
+    const max = Math.min(hex.length, 2000);
+    const bpl = 16;
+    let html = '&lt;div style=&quot;display:flex;gap:12px;padding:4px 0 8px;font-size:10px;border-bottom:1px solid var(--border-color);margin-bottom:6px;flex-wrap:wrap;&quot;&gt;' +
+      '&lt;span class=&quot;hex-byte-header&quot;&gt;■ Header&lt;/span&gt;&lt;span class=&quot;hex-byte-track&quot;&gt;■ Track&lt;/span&gt;&lt;span class=&quot;hex-byte-note&quot;&gt;■ Note&lt;/span&gt;&lt;span class=&quot;hex-byte-meta&quot;&gt;■ Meta&lt;/span&gt;&lt;/div&gt;';
+
+    for (let i = 0; i &lt; max; i += bpl) {
+      const off = i.toString(16).padStart(6, '0').toUpperCase();
+      let bh = '', asc = '';
+      for (let j = 0; j &lt; bpl; j++) {
+        const idx = i + j;
+        if (idx &lt; max) {
+          const bv = parseInt(hex[idx], 16);
+          let cl = '';
+          if (idx &lt; 14) cl = 'hex-byte-header';
+          else if (idx &lt; hex.length - 3 &amp;&amp; hex[idx]==='4d' &amp;&amp; hex[idx+1]==='54' &amp;&amp; hex[idx+2]==='72' &amp;&amp; hex[idx+3]==='6b') cl = 'hex-byte-track';
+          else if ((bv &amp; 0xF0) === 0x90 || (bv &amp; 0xF0) === 0x80) cl = 'hex-byte-note';
+          else if (bv === 0xFF) cl = 'hex-byte-meta';
+          bh += '&lt;span class=&quot;' + cl + '&quot;&gt;' + hex[idx] + '&lt;/span&gt; ';
+          asc += (bv &gt;= 32 &amp;&amp; bv &lt;= 126) ? String.fromCharCode(bv) : '.';
+        } else { bh += '   '; asc += ' '; }
+        if (j === 7) bh += ' ';
+      }
+      html += '&lt;div class=&quot;hex-line&quot;&gt;&lt;span class=&quot;hex-offset&quot;&gt;' + off + '&lt;/span&gt;&lt;span class=&quot;hex-bytes&quot;&gt;' + bh + '&lt;/span&gt;&lt;span class=&quot;hex-ascii&quot;&gt;' + asc + '&lt;/span&gt;&lt;/div&gt;';
+    }
+    if (hex.length &gt; max) html += '&lt;div style=&quot;color:var(--text-dim);text-align:center;padding:10px;&quot;&gt;... ' + (hex.length - max).toLocaleString() + ' more bytes ...&lt;/div&gt;';
+    el.innerHTML = html;
+  }
+
+  renderInfoTab(el) {
+    const p = this.parser, s = this.soa;
+    const chMap = {};
+    for (let i = 0; i &lt; s.count; i++) { const c = s.ch[i]; chMap[c] = (chMap[c] || 0) + 1; }
+    let h = '&lt;div class=&quot;midi-info&quot;&gt;';
+    h += '&lt;div class=&quot;midi-info-row&quot;&gt;&lt;span class=&quot;midi-info-label&quot;&gt;Format&lt;/span&gt;&lt;span class=&quot;midi-info-value&quot;&gt;Type ' + p.format + '&lt;/span&gt;&lt;/div&gt;';
+    h += '&lt;div class=&quot;midi-info-row&quot;&gt;&lt;span class=&quot;midi-info-label&quot;&gt;Tracks&lt;/span&gt;&lt;span class=&quot;midi-info-value&quot;&gt;' + p.trackCount + '&lt;/span&gt;&lt;/div&gt;';
+    h += '&lt;div class=&quot;midi-info-row&quot;&gt;&lt;span class=&quot;midi-info-label&quot;&gt;PPQ&lt;/span&gt;&lt;span class=&quot;midi-info-value&quot;&gt;' + p.timeDivision + '&lt;/span&gt;&lt;/div&gt;';
+    h += '&lt;div class=&quot;midi-info-row&quot;&gt;&lt;span class=&quot;midi-info-label&quot;&gt;Total Notes&lt;/span&gt;&lt;span class=&quot;midi-info-value&quot;&gt;' + s.count.toLocaleString() + '&lt;/span&gt;&lt;/div&gt;';
+    h += '&lt;div class=&quot;midi-info-row&quot;&gt;&lt;span class=&quot;midi-info-label&quot;&gt;Total Ticks&lt;/span&gt;&lt;span class=&quot;midi-info-value&quot;&gt;' + p.totalTicks.toLocaleString() + '&lt;/span&gt;&lt;/div&gt;';
+    h += '&lt;div class=&quot;midi-info-row&quot;&gt;&lt;span class=&quot;midi-info-label&quot;&gt;File Size&lt;/span&gt;&lt;span class=&quot;midi-info-value&quot;&gt;' + p.buffer.length.toLocaleString() + ' bytes&lt;/span&gt;&lt;/div&gt;';
+    h += '&lt;div style=&quot;margin-top:12px;font-size:11px;color:var(--text-dim);font-weight:600;&quot;&gt;TEMPO MAP&lt;/div&gt;';
+    for (const t of p.tempoMap.slice(0, 20)) h += '&lt;div class=&quot;midi-info-row&quot;&gt;&lt;span class=&quot;midi-info-label&quot;&gt;Tick ' + t.tick + '&lt;/span&gt;&lt;span class=&quot;midi-info-value&quot;&gt;' + t.bpm + ' BPM&lt;/span&gt;&lt;/div&gt;';
+    if (p.tempoMap.length &gt; 20) h += '&lt;div style=&quot;color:var(--text-dim);text-align:center;padding:5px;&quot;&gt;... ' + (p.tempoMap.length - 20) + ' more&lt;/div&gt;';
+    h += '&lt;div style=&quot;margin-top:12px;font-size:11px;color:var(--text-dim);font-weight:600;&quot;&gt;CHANNELS&lt;/div&gt;';
+    const sc = Object.entries(chMap).sort((a, b) =&gt; b[1] - a[1]);
+    for (const [ch, cnt] of sc) {
+      const c = this.chRGB[ch] || [200,200,200];
+      h += '&lt;div class=&quot;midi-info-row&quot;&gt;&lt;span class=&quot;midi-info-label&quot;&gt;&lt;span style=&quot;color:rgb(' + c.join(',') + ')&quot;&gt;●&lt;/span&gt; Ch ' + ch + '&lt;/span&gt;&lt;span class=&quot;midi-info-value&quot;&gt;' + cnt.toLocaleString() + '&lt;/span&gt;&lt;/div&gt;';
+    }
+    h += '&lt;/div&gt;';
+    el.innerHTML = h;
+  }
+
+  /* ── playback ── */
+  togglePlay() { this.isPlaying ? this.pause() : this.play(); }
+  play() {
+    if (!this.soa || !this.soa.count) return;
+    if (this.currentTimeMs &gt;= this.parser.durationMs) this.currentTimeMs = 0;
+    this.isPlaying = true;
+    this.lastFrameTime = performance.now();
+    this.fpsTime = this.lastFrameTime;
+    this.fpsFrames = 0;
+    document.getElementById('playIcon').className = 'fas fa-pause';
+    this.animate();
+  }
+  pause() {
+    this.isPlaying = false;
+    document.getElementById('playIcon').className = 'fas fa-play';
+    if (this.animFrame) { cancelAnimationFrame(this.animFrame); this.animFrame = null; }
+  }
+  stop() { this.pause(); this.currentTimeMs = 0; this.pressedKeys.fill(0); this.pianoDirty = true; this.renderFrame(); this.drawPiano(); this.updateTimeline(); }
+  rewind() { this.currentTimeMs = 0; this.pressedKeys.fill(0); this.pianoDirty = true; if (!this.isPlaying) { this.renderFrame(); this.drawPiano(); } this.updateTimeline(); }
+  seekTo(pct) { this.currentTimeMs = pct * this.parser.durationMs; this.pressedKeys.fill(0); this.pianoDirty = true; if (!this.isPlaying) { this.renderFrame(); this.drawPiano(); } this.updateTimeline(); }
+
+  /* ── animation loop ── */
+  animate() {
+    if (!this.isPlaying) return;
+    const now = performance.now();
+    this.currentTimeMs += (now - this.lastFrameTime) * this.speed;
+    this.lastFrameTime = now;
+
+    // FPS counter
+    this.fpsFrames++;
+    if (now - this.fpsTime &gt;= 500) {
+      this.fpsDisplay = Math.round(this.fpsFrames / ((now - this.fpsTime) / 1000));
+      this.fpsFrames = 0;
+      this.fpsTime = now;
+      this.updateHudFps();
+    }
+
+    if (this.currentTimeMs &gt;= this.parser.durationMs) { this.currentTimeMs = this.parser.durationMs; this.pause(); }
+    this.renderFrame();
+    this.drawPiano();
+    this.updateTimeline();
+    if (this.isPlaying) this.animFrame = requestAnimationFrame(() =&gt; this.animate());
+  }
+
+  updateHudFps() {
+    const el = document.getElementById('hudFps');
+    el.textContent = this.fpsDisplay + ' FPS';
+    el.className = 'hud-fps ' + (this.fpsDisplay &gt;= 50 ? 'good' : this.fpsDisplay &gt;= 30 ? 'ok' : 'bad');
+  }
+
+  /* ══════════════════════════════════════
+     ██  RENDER FRAME — HOT PATH
+     ══════════════════════════════════════ */
+  renderFrame() {
+    const ctx = this.ctx;
+    const w = this.W, h = this.H;
+    if (!w || !h) return;
+
+    // Blit cached background
+    if (this.bgDirty) this.buildBg();
+    ctx.drawImage(this.bgCanvas, 0, 0);
+
+    if (!this.soa || !this.soa.count) return;
+
+    const { note: nArr, ch: cArr, startMs: sArr, endMs: eArr, count } = this.soa;
+    const curMs = this.currentTimeMs;
+    const winMs = this.visibleDurationMs;
+    const winEnd = curMs + winMs;
+    const hInvWin = h / winMs;   // pre-compute
+    const totalKeys = this.noteRange.max - this.noteRange.min + 1;
+    const kw = w / totalKeys;
+    const nMin = this.noteRange.min;
+
+    // Binary search: find first note where startMs &gt;= curMs - generous margin
+    // We need notes whose endMs &gt;= curMs (still visible at bottom)
+    // and startMs &lt;= winEnd (haven't scrolled past top)
+    let lo = 0, hi = count - 1;
+    while (lo &lt; hi) {
+      const mid = (lo + hi) &gt;&gt;&gt; 1;
+      if (sArr[mid] &lt; curMs - winMs) lo = mid + 1;   // can't possibly be visible
+      else hi = mid;
+    }
+
+    // Reset pressed keys
+    const pk = this.pressedKeys;
+    pk.fill(0);
+    let activeCount = 0;
+    let visibleCount = 0;
+
+    // Determine quality tier based on density
+    // We'll do a quick count first
+    let estVisible = 0;
+    for (let i = lo; i &lt; count &amp;&amp; sArr[i] &lt;= winEnd; i++) {
+      if (eArr[i] &gt;= curMs) estVisible++;
+    }
+
+    const useGlow = estVisible &lt; this.QUALITY_ULTRA;
+    const useRounded = estVisible &lt; this.QUALITY_HIGH &amp;&amp; kw &gt; 3;
+    const skipThin = estVisible &gt; this.QUALITY_MED;
+    this.qualityLabel = estVisible &lt; this.QUALITY_ULTRA ? 'ULTRA' :
+                        estVisible &lt; this.QUALITY_HIGH ? 'HIGH' :
+                        estVisible &lt; this.QUALITY_MED ? 'MED' : 'LOW';
+
+    // ── Batch by channel for fewer fillStyle switches ──
+    // For extreme density (LOW), just blast rects with no state tracking per-note type
+    ctx.shadowBlur = 0;
+
+    if (skipThin) {
+      // FAST PATH: minimal per-note work, single fillRect, no glow
+      let prevCh = -1;
+      for (let i = lo; i &lt; count; i++) {
+        const sm = sArr[i];
+        if (sm &gt; winEnd) break;
+        const em = eArr[i];
+        if (em &lt; curMs) continue;
+
+        visibleCount++;
+        const nn = nArr[i];
+        const ch = cArr[i];
+        const x = (nn - nMin) * kw;
+        const yTop = h - (sm - curMs) * hInvWin;   // bottom of note bar
+        const yBot = h - (em - curMs) * hInvWin;   // top of note bar (earlier = higher)
+        const nh = Math.max(1, yTop - yBot);
+
+        if (ch !== prevCh) { ctx.fillStyle = this.chColor75[ch]; prevCh = ch; }
+        ctx.fillRect(x, yBot, kw &gt; 1 ? kw - 0.5 : 1, nh);
+
+        if (sm &lt;= curMs &amp;&amp; em &gt;= curMs) { pk[nn] = 1; activeCount++; }
+      }
+    } else {
+      // QUALITY PATH: per-channel batching, optional glow &amp; rounded
+      for (let ch = 0; ch &lt; 16; ch++) {
+        let drewAny = false;
+
+        // Pass 1: non-active notes
+        ctx.fillStyle = this.chColor75[ch];
+        for (let i = lo; i &lt; count; i++) {
+          const sm = sArr[i];
+          if (sm &gt; winEnd) break;
+          if (cArr[i] !== ch) continue;
+          const em = eArr[i];
+          if (em &lt; curMs) continue;
+          const isActive = sm &lt;= curMs &amp;&amp; em &gt;= curMs;
+          if (isActive) continue; // do in pass 2
+
+          visibleCount++;
+          const nn = nArr[i];
+          const x = (nn - nMin) * kw;
+          const yTop = h - (sm - curMs) * hInvWin;
+          const yBot = h - (em - curMs) * hInvWin;
+          const nh = Math.max(2, yTop - yBot);
+
+          if (useRounded) {
+            const r = Math.min(3, kw / 4, nh / 4);
+            this.roundRect(ctx, x, yBot, kw - 0.5, nh, r);
+          } else {
+            ctx.fillRect(x, yBot, kw &gt; 1 ? kw - 0.5 : 1, nh);
+          }
+          drewAny = true;
+        }
+
+        // Pass 2: active notes (glow)
+        ctx.fillStyle = this.chColorFull[ch];
+        if (useGlow) {
+          ctx.shadowColor = this.chColor75[ch];
+          ctx.shadowBlur = 8;
+        }
+        for (let i = lo; i &lt; count; i++) {
+          const sm = sArr[i];
+          if (sm &gt; winEnd) break;
+          if (cArr[i] !== ch) continue;
+          const em = eArr[i];
+          if (em &lt; curMs || sm &gt; curMs) continue;
+
+          visibleCount++;
+          activeCount++;
+          const nn = nArr[i];
+          pk[nn] = 1;
+          const x = (nn - nMin) * kw;
+          const yTop = h - (sm - curMs) * hInvWin;
+          const yBot = h - (em - curMs) * hInvWin;
+          const nh = Math.max(2, yTop - yBot);
+
+          if (useRounded) {
+            const r = Math.min(3, kw / 4, nh / 4);
+            this.roundRect(ctx, x, yBot, kw - 0.5, nh, r);
+          } else {
+            ctx.fillRect(x, yBot, kw &gt; 1 ? kw - 0.5 : 1, nh);
+          }
+        }
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    // Hit line
+    const dark = document.documentElement.classList.contains('dark');
+    const grad = ctx.createLinearGradient(0, h - 4, 0, h + 2);
+    grad.addColorStop(0, 'transparent');
+    grad.addColorStop(0.5, dark ? 'rgba(255,45,117,0.8)' : 'rgba(214,24,94,0.8)');
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, h - 4, w, 6);
+
+    // HUD
+    document.getElementById('hudNotes').textContent = visibleCount.toLocaleString() + ' visible';
+    document.getElementById('hudActive').textContent = activeCount + ' active';
+    document.getElementById('hudQuality').textContent = this.qualityLabel;
+
+    // Mark piano dirty only if pressed keys changed
+    const hash = pk.join('');
+    if (hash !== this.prevPressedHash) { this.prevPressedHash = hash; this.pianoDirty = true; }
+  }
+
+  roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.fill();
+  }
+
+  /* ── piano (only redraws when keys change) ── */
+  drawPiano() {
+    if (!this.pianoDirty) return;
+    this.pianoDirty = false;
+
+    const ctx = this.pianoCtx, w = this.PW, h = this.PH;
+    const dark = document.documentElement.classList.contains('dark');
+    ctx.fillStyle = dark ? '#0a0a0f' : '#f0f0f8';
+    ctx.fillRect(0, 0, w, h);
+
+    const total = this.noteRange.max - this.noteRange.min + 1;
+    const kw = w / total;
+    const bkp = [1, 3, 6, 8, 10];
+    const pk = this.pressedKeys;
+
+    // White keys
+    for (let n = this.noteRange.min; n &lt;= this.noteRange.max; n++) {
+      if (bkp.includes(n % 12)) continue;
+      const x = (n - this.noteRange.min) * kw;
+      ctx.fillStyle = pk[n] ? this.chColorFull[0] : (dark ? '#d8d8e8' : '#f8f8ff');
+      ctx.fillRect(x, 0, kw - 0.5, h);
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.15)';
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(x, 0, kw - 0.5, h);
+    }
+    // Black keys
+    for (let n = this.noteRange.min; n &lt;= this.noteRange.max; n++) {
+      if (!bkp.includes(n % 12)) continue;
+      const x = (n - this.noteRange.min) * kw;
+      ctx.fillStyle = pk[n] ? this.chColorFull[1] : (dark ? '#1a1a2e' : '#2a2a3e');
+      ctx.fillRect(x + (kw - kw * 0.7) / 2, 0, kw * 0.7, h * 0.6);
+    }
+  }
+
+  updateTimeline() {
+    if (!this.parser) return;
+    const pct = (this.currentTimeMs / this.parser.durationMs) * 100;
+    document.getElementById('timelineFill').style.width = Math.min(100, pct) + '%';
+    const el = this.currentTimeMs / 1000;
+    document.getElementById('timeElapsed').textContent =
+      Math.floor(el / 60) + ':' + String(Math.floor(el % 60)).padStart(2, '0');
+  }
+}
+
+const viz = new BlackMidiVisualizer();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre>
+</body>
+</html>
